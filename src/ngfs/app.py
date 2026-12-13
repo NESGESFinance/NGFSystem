@@ -17,7 +17,7 @@ from ngfs.middleware import MiddlewareNGFS, configurar_registro
 from ngfs.uasi_adaptador import AdaptadorUASI
 
 DESCRIPCION = (
-    "NGFSystem (NGFS) — capa de gestión, trazabilidad y auditoría del ecosistema NESGESFinance. "
+    "NESGESFinance (NGFS) — capa de gestión, trazabilidad y auditoría del ecosistema NESGESFinance. "
     "Prototipo v0.3-dev: expedientes con máquina de estados de 8 etapas, RBAC, decisiones con supervisión "
     "humana obligatoria (individuales o colegiadas por quórum con votos firmados), bitácora encadenada SHA-256, "
     "documentos cifrados en reposo, JWT HS256/RS256 y adaptador UASI v5 opcional y consultivo."
@@ -41,7 +41,7 @@ def crear_app(cfg: Configuracion | None = None, uasi: AdaptadorUASI | None = Non
         log.warning("NGFS_DOC_ENCRYPTION_KEY no configurada: los documentos se almacenarán SIN cifrar.")
     if not cfg.firma_key:
         log.warning("NGFS_FIRMA_KEY no configurada: la clave de firma de votos se deriva de NGFS_JWT_SECRETO.")
-    app = FastAPI(title="NGFSystem (NGFS)", version=__version__, description=DESCRIPCION)
+    app = FastAPI(title="NESGESFinance (NGFS)", version=__version__, description=DESCRIPCION)
     app.state.cfg = cfg
     app.state.db = BaseDeDatos(cfg.database_url)
     if cfg.crear_tablas_al_iniciar:

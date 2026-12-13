@@ -1,4 +1,4 @@
-"""Fase 4 — cifrado de documentos en reposo con Fernet (AC-18)."""
+"""Fase 4 — cifrado de documentos en reposo con Fernet (AC-32)."""
 
 from __future__ import annotations
 

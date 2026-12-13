@@ -1,4 +1,4 @@
-"""Fase 4 — tokens JWT firmados con RS256 y publicación JWKS (AC-19)."""
+"""Fase 4 — tokens JWT firmados con RS256 y publicación JWKS (AC-33)."""
 
 from __future__ import annotations
 

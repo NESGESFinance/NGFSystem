@@ -1,4 +1,4 @@
-# Cómo contribuir a NGFSystem
+# Cómo contribuir a NESGESFinance
 
 Gracias por su interés. NGFS es la capa de gestión y auditoría de NESGESFinance, por lo que priorizamos la
 **seguridad, la trazabilidad y la claridad** sobre la velocidad.

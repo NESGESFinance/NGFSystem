@@ -69,7 +69,7 @@ def migrar(revision: str = "head", *, sql: bool = False, estampar: bool = False,
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="ngfs", description="Herramientas de administración de NGFSystem")
+    parser = argparse.ArgumentParser(prog="ngfs", description="Herramientas de administración de NESGESFinance")
     sub = parser.add_subparsers(dest="comando", required=True)
     p = sub.add_parser("crear-admin", help="Crea un usuario con rol administrador")
     p.add_argument("--usuario", required=True)

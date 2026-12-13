@@ -1,4 +1,4 @@
-# NGFSystem (NGFS)
+# NESGESFinance (NGFS)
 
 **Capa de gestión, trazabilidad y auditoría del ecosistema NESGESFinance · _Tokenización con Propósito_**
 
@@ -150,7 +150,7 @@ curl -s localhost:8080/auditoria/verificar -H "Authorization: Bearer $TOKEN_AUDI
 ## Calidad
 
 ```bash
-pytest        # 73 tests (cubren AC-01 a AC-19, fases 3 y 4); +6 con NGFS_TEST_PG_URL contra PostgreSQL
+pytest        # 73 tests (cubren AC-01 a AC-15 y AC-30 a AC-33, fases 3 y 4); +6 con NGFS_TEST_PG_URL contra PostgreSQL
 ruff check .
 mypy          # modo estricto sobre src/ngfs
 ```

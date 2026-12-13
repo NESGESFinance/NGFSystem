@@ -1,4 +1,4 @@
-"""Fase 4 — decisiones colegiadas con quórum y firma HMAC-SHA256 de votos (AC-16, AC-17)."""
+"""Fase 4 — decisiones colegiadas con quórum y firma HMAC-SHA256 de votos (AC-30, AC-31)."""
 
 from __future__ import annotations
 

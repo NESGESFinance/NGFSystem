@@ -4,20 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Cambiado
+- Rebranding: el nombre del sistema en la documentación, la API (`/salud`, título OpenAPI) y la CLI pasa de
+  NGFSystem a **NESGESFinance**. Sin cambios técnicos: la distribución sigue siendo `ngfsystem`, el módulo `ngfs` y el
+  repositorio `NESGESFinance/NGFSystem`.
+- Criterios de la Fase 4 renumerados AC-16..AC-19 → **AC-30..AC-33** (AC-16..AC-29 reservados para el Plan de
+  Endurecimiento Fase 2).
+
 ## [0.3.0-dev] — 2026-11-16 · Fase 4: decisiones colegiadas, firma de votos y cifrado de documentos
 
 ### Añadido
-- **Decisiones colegiadas con quórum** (AC-16): modelos `VotacionDecision` y `VotoIndividual`; endpoints
+- **Decisiones colegiadas con quórum** (AC-30): modelos `VotacionDecision` y `VotoIndividual`; endpoints
   `POST /expedientes/{id}/votaciones`, `GET /expedientes/{id}/votaciones`, `GET /votaciones/{id}`,
   `POST /votaciones/{id}/votar` y `POST /votaciones/{id}/cerrar`. Al alcanzar el quórum de votos `FAVOR` la
   transición se ejecuta automáticamente y se registra `VOTACION_APROBADA` (votantes + huella de cada voto). Nuevas
   acciones RBAC globales `abrir_votacion`, `votar` y `cerrar_votacion`.
-- **Firma HMAC-SHA256 de votos** (AC-17): módulo `ngfs.crypto.firmas` (`firmar_voto`, `verificar_voto`), clave
+- **Firma HMAC-SHA256 de votos** (AC-31): módulo `ngfs.crypto.firmas` (`firmar_voto`, `verificar_voto`), clave
   `NGFS_FIRMA_KEY`; `verified` por voto en la consulta de la votación.
-- **Cifrado de documentos en reposo** (AC-18): módulo `ngfs.crypto.documentos` (`cifrar_documento`,
+- **Cifrado de documentos en reposo** (AC-32): módulo `ngfs.crypto.documentos` (`cifrar_documento`,
   `descifrar_documento`, `generar_clave_documento`) con Fernet; clave `NGFS_DOC_ENCRYPTION_KEY`; nuevas columnas
   `contenido`, `cifrado` y `clave_doc_id`; nuevo endpoint `GET /documentos/{id}/contenido` (descifra y verifica la huella).
-- **JWT RS256 + JWKS** (AC-19): módulo `ngfs.crypto.claves_jwt`; `NGFS_JWT_PRIVATE_KEY_PATH` /
+- **JWT RS256 + JWKS** (AC-33): módulo `ngfs.crypto.claves_jwt`; `NGFS_JWT_PRIVATE_KEY_PATH` /
   `NGFS_JWT_PUBLIC_KEY_PATH` (par RSA-2048 generado al arrancar si no existe); endpoint público `GET /auth/jwks`.
 - Migraciones Alembic `0002_votaciones_colegiadas` y `0003_cifrado_documentos`.
 - 18 tests nuevos (`test_votaciones.py`, `test_cifrado_documentos.py`, `test_jwks.py`): 73 en total con SQLite.
@@ -55,13 +62,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Corregido
 - Restaurada la estructura del repositorio (`src/ngfs/`, `src/ngfs/api/`, `tests/`, `docs/`); la subida web la había
   aplanado y el paquete `ngfs` no podía importarse.
-- README sustituido por el de NGFSystem (el anterior describía otro proyecto).
+- README sustituido por el de NESGESFinance (el anterior describía otro proyecto).
 - Añadidos los archivos que faltaban: `pyproject.toml`, `LICENSE`, `NOTICE`, `.gitignore`, `.env.example`,
   `Dockerfile`, `docker-compose.yml`, `docs/ci.yml.example` y `src/ngfs/__init__.py`.
 - Eliminado el ZIP duplicado del repositorio.
 
 ### Cambiado
-- Nombre oficial unificado: **NGFSystem** (paquete de distribución `ngfsystem`; el módulo Python sigue siendo `ngfs`).
+- Nombre oficial unificado: **NESGESFinance** (paquete de distribución `ngfsystem`; el módulo Python sigue siendo `ngfs`).
 
 ## [0.1.0] — 2026-11-16
 

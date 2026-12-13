@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ngfsystem"
 version = "0.3.0.dev0"
-description = "NGFSystem (NGFS): capa de gestión, trazabilidad y auditoría del ecosistema NESGESFinance · Tokenización con Propósito"
+description = "NESGESFinance (NGFS): capa de gestión, trazabilidad y auditoría del ecosistema NESGESFinance · Tokenización con Propósito"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }

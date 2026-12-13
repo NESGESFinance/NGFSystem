@@ -1,4 +1,4 @@
-# Hoja de ruta de implementación — NGFSystem (7 fases)
+# Hoja de ruta de implementación — NESGESFinance (7 fases)
 
 > Documento de planificación. La fase 1, la parte técnica de la 3 y el núcleo de la 4 están implementados; el resto son **propuestas**. Las fechas
 > se fijarán con el equipo de NESGESFinance.
