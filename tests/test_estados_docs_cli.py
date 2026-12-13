@@ -28,9 +28,9 @@ def test_docs_sincronizadas_con_codigo() -> None:
     assert rbac.matriz_markdown() in (RAIZ / "docs" / "rbac.md").read_text(encoding="utf-8")
 
 
-def test_criterios_ac01_a_ac15_y_ac30_a_ac33_documentados() -> None:
+def test_criterios_ac01_a_ac15_y_ac30_a_ac35_documentados() -> None:
     texto = (RAIZ / "docs" / "criterios_aceptacion.md").read_text(encoding="utf-8")
-    for i in [*range(1, 16), *range(30, 34)]:  # AC-16..AC-29 reservados para el Plan de Endurecimiento Fase 2
+    for i in [*range(1, 16), *range(30, 36)]:  # AC-16..AC-29 reservados para el Plan de Endurecimiento Fase 2
         assert f"AC-{i:02d}" in texto
     for i in range(16, 30):
         assert f"AC-{i:02d} |" not in texto

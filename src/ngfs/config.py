@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SECRETO_DESARROLLO = "solo-desarrollo-cambiar-este-secreto-ngfs"  # noqa: S105 - valor de desarrollo, rechazado en producción
@@ -51,9 +51,11 @@ class Configuracion(BaseSettings):
     max_tamano_documento_mb: int = Field(default=25, ge=1)
 
     # Adaptador UASI v5 (opcional, aislado, consultivo). Desactivado por defecto.
-    uasi_habilitado: bool = False
+    # Se acepta NGFS_UASI_HABILITADO (nombre histórico) o NGFS_UASI_ENABLED (alias Fase 5).
+    uasi_habilitado: bool = Field(default=False, validation_alias=AliasChoices("NGFS_UASI_HABILITADO", "NGFS_UASI_ENABLED"))
     uasi_url: str = "http://localhost:8000"
     uasi_ruta_analisis: str = "/api/v5/ngfs/analisis-consultivo"
+    uasi_ruta_orquestar: str = "/api/v5/orquestar"
     uasi_token: str = ""
     uasi_timeout_segundos: float = Field(default=5.0, gt=0, le=60)
 

@@ -137,6 +137,23 @@ class VotoIndividual(Base):
     firma_voto: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
+class AlertaBrecha(Base):
+    """Alerta de brecha de seguridad (Fase 5). ``plazo_72h`` = detección + 72 h (referencia: RGPD art. 33)."""
+
+    __tablename__ = "alertas_brechas"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    descripcion: Mapped[str] = mapped_column(Text)
+    severidad: Mapped[str] = mapped_column(String(16), index=True)  # BAJA | MEDIA | ALTA | CRITICA
+    sistemas_afectados: Mapped[list[str]] = mapped_column(JSON, default=list)
+    fecha_deteccion: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    fecha_notificacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    notificado_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    estado: Mapped[str] = mapped_column(String(24), index=True)  # REGISTRADA | EN_INVESTIGACION | RESUELTA
+    plazo_72h: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    dentro_plazo: Mapped[bool] = mapped_column(Boolean)
+
+
 class AnalisisConsultivo(Base):
     """Resultado consultivo del adaptador UASI. Nunca altera el estado del expediente."""
 
