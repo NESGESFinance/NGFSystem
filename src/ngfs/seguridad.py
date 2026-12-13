@@ -47,17 +47,19 @@ class TokenEmitido:
 
 
 def emitir_token(
-    cfg: Configuracion, *, usuario_id: int, usuario: str, rol: str, inicio_sesion: datetime | None = None
+    cfg: Configuracion, *, usuario_id: int, usuario: str, rol: str, inicio_sesion: datetime | None = None,
+    extra: dict[str, Any] | None = None, minutos: int | None = None,
 ) -> TokenEmitido:
     """Emite un token de acceso con identificador único (``jti``) para poder revocarlo.
 
     ``ses`` guarda el inicio de la sesión original: las renovaciones lo conservan, de modo que una sesión
-    nunca dura más de ``jwt_horas_sesion_maxima`` aunque se renueve indefinidamente.
+    nunca dura más de ``jwt_horas_sesion_maxima`` aunque se renueve indefinidamente. ``extra`` añade claims
+    (Fase 7: ``mfa_pendiente`` / ``mfa_verificado``) y ``minutos`` acorta la vigencia (tokens de MFA pendiente).
     """
     ahora = datetime.now(UTC)
     inicio = inicio_sesion or ahora
     sesion_hasta = inicio + timedelta(hours=cfg.jwt_horas_sesion_maxima)
-    expira = min(ahora + timedelta(minutes=cfg.jwt_minutos_expiracion), sesion_hasta)
+    expira = min(ahora + timedelta(minutes=minutos or cfg.jwt_minutos_expiracion), sesion_hasta)
     jti = uuid4().hex
     carga: dict[str, Any] = {
         "sub": str(usuario_id),
@@ -69,6 +71,9 @@ def emitir_token(
         "iat": ahora,
         "exp": expira,
     }
+    for clave, valor in (extra or {}).items():
+        if clave not in carga:  # los claims estándar no se pueden sobrescribir
+            carga[clave] = valor
     material = material_jwt(cfg)  # RS256 si hay claves RSA configuradas; HS256 en caso contrario
     cabeceras = {"kid": material.kid} if material.kid else None
     token = jwt.encode(carga, material.clave_firma, algorithm=material.algoritmo, headers=cabeceras)

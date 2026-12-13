@@ -19,6 +19,9 @@ class Token(BaseModel):
     renovable_hasta: datetime | None = Field(
         default=None, description="Límite absoluto de la sesión: después hay que volver a iniciar sesión.",
     )
+    mfa_pendiente: bool = Field(
+        default=False, description="true si la cuenta tiene MFA: el token solo sirve para POST /auth/mfa/verificar.",
+    )
 
 
 class UsuarioCrear(BaseModel):
@@ -35,6 +38,7 @@ class UsuarioSalida(BaseModel):
     nombre: str
     rol: str
     activo: bool
+    mfa_activo: bool = False
 
 
 class ExpedienteCrear(BaseModel):
@@ -315,6 +319,7 @@ class AnclajeSalida(BaseModel):
     timestamp_anclaje: datetime
     generado_por_id: int
     archivo_json: str
+    ots_estado: str = "NO_CONFIGURADO"
 
 
 class VerificacionAnclaje(BaseModel):
@@ -327,3 +332,89 @@ class VerificacionAnclaje(BaseModel):
     archivo_json_coincide: bool
     discrepancias: int
     detalle: list[str]
+
+
+# --------------------------------------------------------------------------- Fase 7: anclaje (Merkle y OTS)
+class PasoPruebaMerkle(BaseModel):
+    hash: str
+    posicion: Literal["izq", "der"]
+
+
+class PruebaMerkleSalida(BaseModel):
+    anclaje_id: int
+    secuencia: int
+    hash_entrada: str
+    merkle_proof: list[PasoPruebaMerkle]
+    merkle_root: str
+    valida: bool
+
+
+class OTSSalida(BaseModel):
+    anclaje_id: int
+    merkle_root: str
+    ots_estado: str
+    ots_token_base64: str | None
+    calendario: str | None
+    explicacion: str
+
+
+# --------------------------------------------------------------------------- Fase 7: MFA/TOTP
+class MfaCodigo(BaseModel):
+    codigo: str = Field(pattern=r"^\d{6}$", description="Código TOTP de 6 dígitos")
+
+
+class MfaSetupSalida(BaseModel):
+    secreto: str
+    uri_otpauth: str
+    qr_png_base64: str
+    emisor: str
+    aviso: str
+
+
+class MfaEstadoSalida(BaseModel):
+    usuario_id: int
+    mfa_activo: bool
+    mfa_fecha_activacion: datetime | None
+    aviso: str = ""
+
+
+# --------------------------------------------------------------------------- Fase 7: Travel Rule
+TipoParteTravelRule = Literal["ORIGINADOR", "BENEFICIARIO"]
+TipoDocumentoTravelRule = Literal["CEDULA", "PASAPORTE", "RUC", "OTRO"]
+EstadoKyc = Literal["NO_INICIADO", "PENDIENTE", "VERIFICADO", "RECHAZADO"]
+
+
+class TravelRuleCrear(BaseModel):
+    tipo: TipoParteTravelRule
+    nombre_completo: str = Field(min_length=2, max_length=200)
+    numero_documento: str = Field(min_length=3, max_length=64)
+    tipo_documento: TipoDocumentoTravelRule
+    pais_emision: str = Field(pattern=r"^[A-Z]{2}$", description="ISO 3166-1 alfa-2")
+    direccion: str | None = Field(default=None, max_length=500)
+    vasp_origen: str = Field(min_length=2, max_length=200)
+    vasp_destino: str = Field(min_length=2, max_length=200)
+    importe: Decimal = Field(gt=0, max_digits=18, decimal_places=8)
+    moneda: str = Field(pattern=r"^[A-Z0-9]{2,10}$")
+    fecha_operacion: datetime = Field(description="ISO 8601; sin zona se asume UTC")
+
+
+class TravelRuleSalida(BaseModel):
+    id: int
+    expediente_id: int
+    tipo: str
+    nombre_completo: str
+    numero_documento: str
+    tipo_documento: str
+    pais_emision: str
+    direccion: str | None
+    vasp_origen: str
+    vasp_destino: str
+    importe: Decimal
+    moneda: str
+    fecha_operacion: datetime
+    estado_kyc: str
+    hash_datos: str
+    integro: bool = Field(description="hash_datos coincide con el recalculado a partir de los datos almacenados")
+    registrado_por_id: int
+    creado_en: datetime
+    fecha_verificacion_kyc: datetime | None

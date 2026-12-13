@@ -55,7 +55,7 @@ def obtener_claims(token: Annotated[str, Depends(oauth2)], cfg: CfgDep) -> dict[
 ClaimsDep = Annotated[dict[str, Any], Depends(obtener_claims)]
 
 
-def usuario_actual(claims: ClaimsDep, sesion: SesionDep) -> Usuario:
+def _usuario_desde_claims(claims: dict[str, Any], sesion: Session) -> Usuario:
     try:
         usuario_id = int(claims["sub"])
     except (KeyError, ValueError) as exc:
@@ -70,7 +70,26 @@ def usuario_actual(claims: ClaimsDep, sesion: SesionDep) -> Usuario:
     return usuario
 
 
+def usuario_actual(claims: ClaimsDep, sesion: SesionDep) -> Usuario:
+    """Usuario autenticado con sesión completa. Con MFA activo exige un token emitido tras el segundo factor."""
+    usuario = _usuario_desde_claims(claims, sesion)
+    if claims.get("mfa_pendiente"):
+        raise _no_autenticado("Falta el segundo factor: envíe el código TOTP a POST /auth/mfa/verificar.")
+    if usuario.mfa_activo and claims.get("mfa_verificado") is not True:
+        raise _no_autenticado("La cuenta tiene MFA activo: inicie sesión de nuevo y verifique el código TOTP.")
+    return usuario
+
+
+def usuario_mfa_pendiente(claims: ClaimsDep, sesion: SesionDep) -> Usuario:
+    """Solo para POST /auth/mfa/verificar: acepta únicamente tokens con ``mfa_pendiente``."""
+    usuario = _usuario_desde_claims(claims, sesion)
+    if not claims.get("mfa_pendiente"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este token no está pendiente de verificación MFA.")
+    return usuario
+
+
 UsuarioDep = Annotated[Usuario, Depends(usuario_actual)]
+UsuarioMfaPendienteDep = Annotated[Usuario, Depends(usuario_mfa_pendiente)]
 
 
 def exigir_global(usuario: Usuario, accion: str) -> None:

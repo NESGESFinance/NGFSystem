@@ -51,6 +51,14 @@ class Configuracion(BaseSettings):
     max_tamano_documento_mb: int = Field(default=25, ge=1)
     # Anclaje de bitácora (Fase 6, prueba de concepto): directorio de los archivos JSON de anclaje.
     anclajes_dir: str = "/tmp/anclajes"  # noqa: S108 - ubicación pedida para la prueba de concepto; configurable
+    # OpenTimestamps (Fase 7, prueba de concepto). Desactivado por defecto: activarlo envía la raíz de Merkle (solo un
+    # hash, sin datos personales) a un calendario público de terceros.
+    ots_habilitado: bool = False
+    ots_calendario_url: str = "https://alice.btc.calendar.opentimestamps.org"
+    ots_timeout_segundos: float = Field(default=5.0, gt=0, le=30)
+    # MFA/TOTP (Fase 7): emisor mostrado en la app de autenticación y vigencia del token "mfa_pendiente".
+    mfa_emisor: str = "NESGESFinance"
+    mfa_minutos_token_pendiente: int = Field(default=5, ge=1, le=15)
 
     # Adaptador UASI v5 (opcional, aislado, consultivo). Desactivado por defecto.
     # Se acepta NGFS_UASI_HABILITADO (nombre histórico) o NGFS_UASI_ENABLED (alias Fase 5).
@@ -58,6 +66,7 @@ class Configuracion(BaseSettings):
     uasi_url: str = "http://localhost:8000"
     uasi_ruta_analisis: str = "/api/v5/ngfs/analisis-consultivo"
     uasi_ruta_orquestar: str = "/api/v5/orquestar"
+    uasi_ruta_rwa: str = "/api/rwa/assets"  # verificación KYC de Travel Rule (contrato supuesto)
     uasi_token: str = ""
     uasi_timeout_segundos: float = Field(default=5.0, gt=0, le=60)
 

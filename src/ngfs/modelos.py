@@ -41,6 +41,10 @@ class Usuario(Base):
     intentos_fallidos: Mapped[int] = mapped_column(Integer, default=0)
     bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    # MFA/TOTP (Fase 7). El secreto se guarda cifrado con Fernet ("fernet:...") si hay NGFS_DOC_ENCRYPTION_KEY.
+    mfa_secreto: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mfa_activo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    mfa_fecha_activacion: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Expediente(Base):
@@ -185,6 +189,38 @@ class AnclajeBitacora(Base):
     timestamp_anclaje: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
     generado_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     archivo_json: Mapped[str] = mapped_column(String(500))
+    # OpenTimestamps (Fase 7, prueba de concepto): respuesta del calendario en base64 y estado del sello.
+    ots_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ots_estado: Mapped[str] = mapped_column(String(20), default="NO_CONFIGURADO", server_default="NO_CONFIGURADO")
+
+
+class RegistroTravelRule(Base):
+    """Datos de originador/beneficiario de una transferencia de criptoactivos (Travel Rule, Fase 7).
+
+    ``hash_datos`` = SHA-256 del JSON canónico de los datos identificativos y de la operación (ver
+    ``ngfs.travel_rule.calcular_hash_datos``); ``estado_kyc`` queda fuera del hash porque evoluciona.
+    """
+
+    __tablename__ = "registros_travel_rule"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    expediente_id: Mapped[int] = mapped_column(ForeignKey("expedientes.id"), index=True)
+    tipo: Mapped[str] = mapped_column(String(16))
+    nombre_completo: Mapped[str] = mapped_column(String(200))
+    numero_documento: Mapped[str] = mapped_column(String(64))
+    tipo_documento: Mapped[str] = mapped_column(String(16))
+    pais_emision: Mapped[str] = mapped_column(String(2), index=True)
+    direccion: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    vasp_origen: Mapped[str] = mapped_column(String(200))
+    vasp_destino: Mapped[str] = mapped_column(String(200))
+    importe: Mapped[Decimal] = mapped_column(Numeric(18, 8))
+    moneda: Mapped[str] = mapped_column(String(10))
+    fecha_operacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    estado_kyc: Mapped[str] = mapped_column(String(16), default="NO_INICIADO", index=True)
+    hash_datos: Mapped[str] = mapped_column(String(64))
+    registrado_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    fecha_verificacion_kyc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class AnalisisConsultivo(Base):
