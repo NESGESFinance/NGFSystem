@@ -49,6 +49,8 @@ class Configuracion(BaseSettings):
     minutos_bloqueo: int = Field(default=15, ge=1)
     longitud_minima_password: int = Field(default=12, ge=8)
     max_tamano_documento_mb: int = Field(default=25, ge=1)
+    # Anclaje de bitácora (Fase 6, prueba de concepto): directorio de los archivos JSON de anclaje.
+    anclajes_dir: str = "/tmp/anclajes"  # noqa: S108 - ubicación pedida para la prueba de concepto; configurable
 
     # Adaptador UASI v5 (opcional, aislado, consultivo). Desactivado por defecto.
     # Se acepta NGFS_UASI_HABILITADO (nombre histórico) o NGFS_UASI_ENABLED (alias Fase 5).

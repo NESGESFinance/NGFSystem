@@ -59,6 +59,10 @@ CERRAR_VOTACION = "cerrar_votacion"
 VER_REPORTES = "ver_reportes"
 REGISTRAR_ALERTA_BRECHA = "registrar_alerta_brecha"
 ANALISIS_UASI_ORQUESTADO = "analisis_uasi_orquestado"
+# Cumplimiento avanzado (Fase 6)
+GESTIONAR_ALERTA_BRECHA = "gestionar_alerta_brecha"
+FIRMAR_DOCUMENTO = "firmar_documento"
+ANCLAR_BITACORA = "anclar_bitacora"
 
 ACCIONES_GLOBALES: dict[str, frozenset[Rol]] = {
     CREAR_EXPEDIENTE: frozenset({Rol.SOLICITANTE}),
@@ -71,6 +75,9 @@ ACCIONES_GLOBALES: dict[str, frozenset[Rol]] = {
     VER_REPORTES: frozenset({Rol.AUDITOR, Rol.ADMINISTRADOR}),
     REGISTRAR_ALERTA_BRECHA: frozenset({Rol.ADMINISTRADOR}),
     ANALISIS_UASI_ORQUESTADO: frozenset({Rol.ANALISTA, Rol.AUDITOR, Rol.ADMINISTRADOR}),
+    GESTIONAR_ALERTA_BRECHA: frozenset({Rol.ADMINISTRADOR}),
+    FIRMAR_DOCUMENTO: frozenset({Rol.COMITE, Rol.AUDITOR, Rol.ADMINISTRADOR, Rol.CUMPLIMIENTO}),
+    ANCLAR_BITACORA: frozenset({Rol.AUDITOR, Rol.ADMINISTRADOR}),
 }
 
 

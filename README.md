@@ -149,6 +149,12 @@ curl -s localhost:8080/auditoria/verificar -H "Authorization: Bearer $TOKEN_AUDI
 | GET | `/reportes/bitacora` | Exportación de la bitácora con `integridad_verificada` (`desde`, `hasta`, `expediente_id`, `formato`) | auditor, administrador |
 | POST | `/reportes/alerta-brecha` | Registrar brecha de seguridad (plazo de 72 h) | administrador |
 | GET | `/reportes/alertas-brechas` | Listado de alertas de brecha | auditor, administrador |
+| GET | `/reportes/cumplimiento-tiempo-real` | Verificación programática de los criterios AC | auditor, administrador |
+| PATCH | `/reportes/alertas-brechas/{id}/estado` | EN_INVESTIGACION / RESUELTA (notas obligatorias al resolver) | administrador |
+| POST | `/documentos/{id}/firmar` | Firmar un documento (HMAC-SHA256 sobre su huella verificada) | comité, auditor, cumplimiento, administrador |
+| GET | `/documentos/{id}/firmas`, `/documentos/{id}/estado-firma` | Firmas con `verified` y estado `completo` (≥2 roles) | según visibilidad |
+| POST / GET | `/reportes/anclaje-bitacora`, `/reportes/anclajes` | Anclar un tramo de la bitácora / listar anclajes | auditor, administrador |
+| GET | `/reportes/anclajes/{id}/verificar` | Recalcular y comparar la raíz de un anclaje | auditor, administrador |
 | GET | `/auditoria` | Eventos de la bitácora (paginado) | auditor, cumplimiento, administrador |
 | GET | `/auditoria/verificar` | Verificación de integridad de la cadena | auditor, cumplimiento, administrador |
 | GET | `/meta/estados`, `/meta/rbac` | Definición de la máquina de estados y de la matriz RBAC | todos |
@@ -156,7 +162,7 @@ curl -s localhost:8080/auditoria/verificar -H "Authorization: Bearer $TOKEN_AUDI
 ## Calidad
 
 ```bash
-pytest        # 83 tests (cubren AC-01 a AC-15 y AC-30 a AC-35, fases 3, 4 y 5); +6 con NGFS_TEST_PG_URL contra PostgreSQL
+pytest        # 100 tests (cubren AC-01 a AC-15 y AC-30 a AC-39, fases 3 a 6); +6 con NGFS_TEST_PG_URL contra PostgreSQL
 ruff check .
 mypy          # modo estricto sobre src/ngfs
 ```
@@ -194,7 +200,7 @@ inclusivas y, si se omiten, se toman los últimos 30 días.
 - `GET /reportes/cumplimiento` — estado **declarativo** (CUMPLE/PARCIAL/PENDIENTE) de AC-01..AC-15 y AC-30..AC-35 con
   fecha de última verificación y referencia normativa orientativa (MiCA, GDPR, ISO 27001, NIST). Con
   `resumen_uasi=true` añade un resumen ejecutivo consultivo de UASI v5 (si está activo). La verificación en tiempo real
-  es la fase 6.
+  está en `GET /reportes/cumplimiento-tiempo-real` (v0.5-dev).
 - `GET /reportes/bitacora?expediente_id=12` — exportación para la autoridad competente: cada entrada con
   `hash_anterior`, `hash` y `verificada`, más `integridad_verificada` del tramo (incluye el enlace con el evento previo
   al período).
@@ -213,11 +219,29 @@ devuelve `{analisis, recomendaciones, riesgos, requiere_atencion}`. Es consultiv
 la bitácora como `ANALISIS_UASI_SOLICITADO` y responde `503` si `NGFS_UASI_ENABLED`/`NGFS_UASI_HABILITADO` es `false`
 (`502` si UASI falla). El endpoint previo `POST /expedientes/{id}/analisis-uasi` se mantiene sin cambios.
 
-## Limitaciones conocidas (v0.4-dev)
+## Verificación de cumplimiento y anclaje (v0.5-dev)
+
+- **Cumplimiento en tiempo real:** `GET /reportes/cumplimiento-tiempo-real` (auditor, administrador) ejecuta checks
+  reales contra la base de datos y la configuración (cadena de la bitácora, triggers, máquina de estados, RBAC, secreto
+  JWT, límites de peticiones, tablas de votaciones y alertas, cifrado de documentos, rutas de reportes…) y devuelve
+  totales `cumple`/`parcial`/`pendiente`/`declarativo` con el detalle de cada criterio. Los criterios organizativos
+  figuran como `DECLARATIVO` con el motivo. El resultado se sella (`hash_contenido`) y queda en la bitácora.
+- **Alertas de brecha:** `PATCH /reportes/alertas-brechas/{id}/estado` con
+  `{"estado": "RESUELTA", "notas_resolucion": "Credenciales rotadas y regulador notificado"}`. RESUELTA es terminal.
+- **Firma múltiple:** `POST /documentos/{id}/firmar` (opcional `{"comentario": "..."}`) verifica antes el SHA-256 del
+  contenido y firma con HMAC-SHA256 (`NGFS_FIRMA_KEY`). El documento está `completo` con dos firmas válidas de roles
+  distintos (p. ej. comité + cumplimiento).
+- **Anclaje de la bitácora:** `POST /reportes/anclaje-bitacora` con `{"desde": "2026-12-01T00:00:00Z", "hasta": "2026-12-13T00:00:00Z"}`
+  calcula la raíz SHA-256 del tramo y escribe `anclaje_<sha256>.json` en `NGFS_ANCLAJES_DIR` (opcional; por defecto
+  `/tmp/anclajes`). `GET /reportes/anclajes/{id}/verificar` recalcula la raíz y detecta cualquier cambio posterior en el
+  tramo o en el archivo. Para que el anclaje tenga valor probatorio, copie el JSON fuera del servidor (o publíquelo en
+  OpenTimestamps cuando se integre).
+
+## Limitaciones conocidas (v0.5-dev)
 
 - Los triggers impiden modificar la bitácora con SQL normal, pero un usuario con privilegios DDL (propietario de la
   tabla o superusuario) podría eliminarlos; la verificación lo seguiría **detectando**. En producción, la aplicación
-  debe conectarse con un rol sin privilegios DDL. El anclaje externo está planificado (fase 6).
+  debe conectarse con un rol sin privilegios DDL. El anclaje periódico (v0.5-dev) permite detectarlo frente a una copia externa del JSON.
 - La limitación de peticiones es en memoria por proceso: con varios workers/réplicas aplíquela también en el proxy.
 - No hay interfaz web ni notificaciones. Sin `NGFS_DOC_ENCRYPTION_KEY` los documentos nuevos se guardan **en claro**
   en la base de datos (aviso en el registro); configúrela en cualquier entorno con datos reales.
@@ -227,7 +251,10 @@ la bitácora como `ANALISIS_UASI_SOLICITADO` y responde `503` si `NGFS_UASI_ENAB
   respuesta tolerante); debe validarse con el equipo de UASI v5. El adaptador sigue desactivado por defecto.
 - El reporte de cumplimiento es declarativo; AC-13 figura como PARCIAL hasta ejecutar la prueba de triggers en
   PostgreSQL. Las referencias normativas son orientativas, no un dictamen jurídico.
-- Las alertas de brecha no tienen todavía endpoint de cambio de estado (EN_INVESTIGACION/RESUELTA) ni notificaciones.
+- Las alertas de brecha no generan notificaciones automáticas.
+- El anclaje es una prueba de concepto: la raíz es el SHA-256 de la concatenación de hashes (no un árbol de Merkle),
+  el archivo se guarda por defecto en `/tmp` (efímero) y no se publica todavía en un servicio externo.
+- Las firmas de documentos son sellos HMAC del servidor, no firmas electrónicas cualificadas.
 
 ## Ecosistema
 

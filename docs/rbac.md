@@ -40,6 +40,9 @@ Acciones de etapa: `ver`, `editar`, `adjuntar_documento`, `consultar_uasi` y las
 | ver_reportes | administrador, auditor |
 | registrar_alerta_brecha | administrador |
 | analisis_uasi_orquestado | administrador, analista, auditor |
+| gestionar_alerta_brecha | administrador |
+| firmar_documento | administrador, auditor, comite, cumplimiento |
+| anclar_bitacora | administrador, auditor |
 
 ## Reglas complementarias
 
