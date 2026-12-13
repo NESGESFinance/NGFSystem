@@ -77,6 +77,15 @@ CATALOGO_CUMPLIMIENTO: list[dict[str, Any]] = [
         ["MiCA art. 68", "ISO27001 A.5.35", "NIST SP 800-53 AU-6"]),
     _ac("AC-35", "Cumplimiento", "Registro de alertas de brecha con plazo de 72 h", "test_reportes.py",
         ["GDPR art. 33", "ISO27001 A.5.24", "NIST SP 800-61"]),
+    _ac("AC-36", "Cumplimiento", "Verificación de cumplimiento en tiempo real", "test_cumplimiento_tiempo_real.py",
+        ["ISO27001 A.5.36", "NIST SP 800-53 CA-7"]),
+    _ac("AC-37", "Integridad", "Firma múltiple de documentos con HMAC-SHA256", "test_firmas_documento.py",
+        ["ISO27001 A.8.24", "NIST FIPS 198-1", "MiCA art. 68"]),
+    _ac("AC-38", "Integridad", "Anclaje externo de la bitácora (prueba de concepto)", "test_anclaje_bitacora.py",
+        ["ISO27001 A.8.15", "NIST SP 800-53 AU-10"], "PARCIAL",
+        "Raíz SHA-256 guardada en BD y archivo JSON local; falta el envío a un tercero o cadena de bloques."),
+    _ac("AC-39", "Cumplimiento", "Gestión completa del ciclo de vida de alertas de brecha", "test_alertas_estado.py",
+        ["GDPR art. 33.5", "ISO27001 A.5.26", "NIST SP 800-61"]),
 ]
 
 

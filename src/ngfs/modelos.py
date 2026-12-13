@@ -152,6 +152,39 @@ class AlertaBrecha(Base):
     estado: Mapped[str] = mapped_column(String(24), index=True)  # REGISTRADA | EN_INVESTIGACION | RESUELTA
     plazo_72h: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     dentro_plazo: Mapped[bool] = mapped_column(Boolean)
+    # Fase 6: gestión del ciclo de vida (REGISTRADA → EN_INVESTIGACION → RESUELTA, terminal)
+    notas_resolucion: Mapped[str | None] = mapped_column(Text, nullable=True)
+    fecha_resolucion: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class FirmaDocumento(Base):
+    """Firma HMAC-SHA256 de un documento por un usuario (Fase 6). Un usuario firma cada documento una sola vez."""
+
+    __tablename__ = "firmas_documento"
+    __table_args__ = (UniqueConstraint("documento_id", "firmante_id", name="uq_firma_documento_firmante"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    documento_id: Mapped[int] = mapped_column(ForeignKey("documentos.id"), index=True)
+    firmante_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    rol_firmante: Mapped[str] = mapped_column(String(32))
+    timestamp_firma: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    firma_hmac: Mapped[str] = mapped_column(String(64))
+    comentario: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class AnclajeBitacora(Base):
+    """Anclaje (prueba de concepto) de un tramo de la bitácora mediante una raíz SHA-256 (Fase 6)."""
+
+    __tablename__ = "anclajes_bitacora"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    periodo_desde: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    periodo_hasta: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    num_entradas: Mapped[int] = mapped_column(Integer)
+    merkle_root: Mapped[str] = mapped_column(String(64), unique=True)
+    timestamp_anclaje: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    generado_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    archivo_json: Mapped[str] = mapped_column(String(500))
 
 
 class AnalisisConsultivo(Base):

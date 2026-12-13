@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -253,6 +253,8 @@ class AlertaBrechaSalida(BaseModel):
     estado: str
     plazo_72h: datetime
     dentro_plazo: bool
+    notas_resolucion: str | None = None
+    fecha_resolucion: datetime | None = None
 
 
 class AnalisisUASIOrquestado(BaseModel):
@@ -264,3 +266,64 @@ class AnalisisUASIOrquestado(BaseModel):
     requiere_atencion: bool
     caracter: str
     aviso: str
+
+
+# --------------------------------------------------------------------------- cumplimiento avanzado (Fase 6)
+class AlertaBrechaCambioEstado(BaseModel):
+    estado: Literal["EN_INVESTIGACION", "RESUELTA"]
+    notas_resolucion: str | None = Field(default=None, max_length=10_000,
+                                         description="Obligatorias (≥10 caracteres) al pasar a RESUELTA")
+
+
+class FirmaDocumentoCrear(BaseModel):
+    comentario: str | None = Field(default=None, max_length=2_000)
+
+
+class FirmaDocumentoSalida(BaseModel):
+    id: int
+    documento_id: int
+    firmante_id: int
+    rol_firmante: str
+    timestamp_firma: datetime
+    firma_hmac: str
+    comentario: str | None
+    verified: bool = Field(description="True si la HMAC coincide con el documento y la clave actuales")
+
+
+class EstadoFirmaDocumento(BaseModel):
+    documento_id: int
+    sha256: str
+    total_firmas: int
+    firmas_validas: int
+    roles_firmantes: list[str]
+    firmantes: list[dict[str, Any]]
+    completo: bool = Field(description="Al menos 2 firmas válidas de roles distintos")
+    firmas_requeridas_roles_distintos: int = 2
+
+
+class AnclajeCrear(BaseModel):
+    desde: datetime
+    hasta: datetime
+
+
+class AnclajeSalida(BaseModel):
+    id: int
+    periodo_desde: datetime
+    periodo_hasta: datetime
+    num_entradas: int
+    merkle_root: str
+    timestamp_anclaje: datetime
+    generado_por_id: int
+    archivo_json: str
+
+
+class VerificacionAnclaje(BaseModel):
+    anclaje_id: int
+    valido: bool
+    merkle_root_calculado: str | None
+    merkle_root_almacenado: str
+    num_entradas_calculado: int
+    num_entradas_almacenado: int
+    archivo_json_coincide: bool
+    discrepancias: int
+    detalle: list[str]

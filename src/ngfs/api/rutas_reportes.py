@@ -109,7 +109,8 @@ def _salida_alerta(a: AlertaBrecha) -> AlertaBrechaSalida:
         fecha_deteccion=como_utc(a.fecha_deteccion) or a.fecha_deteccion,
         fecha_notificacion=como_utc(a.fecha_notificacion) or a.fecha_notificacion,
         notificado_por_id=a.notificado_por_id, estado=a.estado, plazo_72h=como_utc(a.plazo_72h) or a.plazo_72h,
-        dentro_plazo=a.dentro_plazo,
+        dentro_plazo=a.dentro_plazo, notas_resolucion=a.notas_resolucion,
+        fecha_resolucion=como_utc(a.fecha_resolucion),
     )
 
 

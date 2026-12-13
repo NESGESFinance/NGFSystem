@@ -11,6 +11,41 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Criterios de la Fase 4 renumerados AC-16..AC-19 → **AC-30..AC-33** (AC-16..AC-29 reservados para el Plan de
   Endurecimiento Fase 2).
 
+## [0.5.0-dev] — 2026-12-13 · Fase 6: cumplimiento en tiempo real, firma múltiple, anclaje de bitácora y gestión de alertas
+
+### Añadido
+- **Verificación de cumplimiento en tiempo real** (AC-36): módulo `ngfs.cumplimiento`
+  (`verificar_criterio_en_tiempo_real`, `verificar_todos`) con checks programáticos para AC-01, AC-02, AC-03, AC-04,
+  AC-07, AC-08, AC-30, AC-32, AC-34, AC-35 y AC-36..AC-39; el resto devuelve `DECLARATIVO` con motivo. Endpoint
+  `GET /reportes/cumplimiento-tiempo-real` (auditor, administrador) y evento `VERIFICACION_CUMPLIMIENTO_TIEMPO_REAL`.
+- **Ciclo de vida de alertas de brecha** (AC-39): `PATCH /reportes/alertas-brechas/{id}/estado` (administrador),
+  columnas `notas_resolucion` y `fecha_resolucion` (migración `0005_alerta_brecha_resolucion`), evento
+  `ALERTA_BRECHA_ACTUALIZADA`.
+- **Firma múltiple de documentos** (AC-37): modelo `FirmaDocumento` (tabla `firmas_documento`, migración
+  `0006_firmas_documento`), módulo `ngfs.firmas_documento`, endpoints `POST /documentos/{id}/firmar`,
+  `GET /documentos/{id}/firmas` y `GET /documentos/{id}/estado-firma`; evento `DOCUMENTO_FIRMADO`.
+- **Anclaje de la bitácora** (AC-38, prueba de concepto): módulo `ngfs.anclaje_bitacora`
+  (`generar_anclaje_periodo`), modelo `AnclajeBitacora` (tabla `anclajes_bitacora`, migración `0007_anclaje_bitacora`),
+  endpoints `POST /reportes/anclaje-bitacora`, `GET /reportes/anclajes` y `GET /reportes/anclajes/{id}/verificar`;
+  evento `ANCLAJE_BITACORA_GENERADO`; archivo JSON con sello HMAC en `NGFS_ANCLAJES_DIR` (opcional, por defecto
+  `/tmp/anclajes`).
+- Acciones RBAC globales `gestionar_alerta_brecha`, `firmar_documento` y `anclar_bitacora`.
+- 17 pruebas nuevas (`test_cumplimiento_tiempo_real.py`, `test_alertas_estado.py`, `test_firmas_documento.py`,
+  `test_anclaje_bitacora.py`).
+
+### Cambiado
+- Versión `0.5.0.dev0`. El catálogo de `GET /reportes/cumplimiento` incluye AC-36..AC-39.
+
+### Notas de adaptación al código existente
+- AC-01: la primera entrada se encadena a `GENESIS` (convención del repositorio), no a `None`.
+- AC-02: la bitácora no tiene `updated_at`; la inmutabilidad se comprueba recalculando la cadena y verificando los
+  triggers que bloquean UPDATE/DELETE.
+- AC-07/AC-08: se usan las variables reales `NGFS_JWT_SECRETO`, `NGFS_LIMITE_PETICIONES_MINUTO` y
+  `NGFS_LIMITE_LOGIN_MINUTO` (no existen `SECRET_KEY` ni `NGFS_TASA_LIMITE`/`NGFS_VENTANA_LIMITE`).
+- AC-16..AC-29 siguen reservados y no se evalúan.
+- `merkle_root` es el SHA-256 de la concatenación de hashes (no un árbol de Merkle binario).
+- Se permite también REGISTRADA → RESUELTA directamente (con notas obligatorias).
+
 ## [0.4.0-dev] — 2026-12-13 · Fase 5: reportes regulatorios, alertas de brecha y análisis UASI v5
 
 ### Añadido

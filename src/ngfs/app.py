@@ -9,7 +9,14 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm.exc import StaleDataError
 
 from ngfs import __version__
-from ngfs.api import rutas_auth, rutas_expedientes, rutas_reportes, rutas_sistema, rutas_votaciones
+from ngfs.api import (
+    rutas_auth,
+    rutas_cumplimiento,
+    rutas_expedientes,
+    rutas_reportes,
+    rutas_sistema,
+    rutas_votaciones,
+)
 from ngfs.config import Configuracion, obtener_configuracion
 from ngfs.crypto.claves_jwt import material_jwt
 from ngfs.db import BaseDeDatos
@@ -18,9 +25,10 @@ from ngfs.uasi_adaptador import AdaptadorUASI
 
 DESCRIPCION = (
     "NESGESFinance (NGFS) — capa de gestión, trazabilidad y auditoría del ecosistema NESGESFinance. "
-    "Prototipo v0.4-dev: expedientes con máquina de estados de 8 etapas, RBAC, decisiones con supervisión "
-    "humana obligatoria (individuales o colegiadas por quórum con votos firmados), bitácora encadenada SHA-256, "
-    "documentos cifrados en reposo, JWT HS256/RS256, reportes regulatorios, registro de alertas de brecha (72 h) "
+    "Prototipo v0.5-dev: expedientes con máquina de estados de 8 etapas, RBAC, decisiones con supervisión "
+    "humana obligatoria (individuales o colegiadas por quórum con votos firmados), bitácora encadenada SHA-256 "
+    "con anclaje periódico, documentos cifrados en reposo con firma múltiple, JWT HS256/RS256, reportes "
+    "regulatorios, verificación de cumplimiento en tiempo real, alertas de brecha (72 h) con ciclo de vida "
     "y adaptador UASI v5 opcional y consultivo."
 )
 
@@ -55,4 +63,5 @@ def crear_app(cfg: Configuracion | None = None, uasi: AdaptadorUASI | None = Non
     app.include_router(rutas_expedientes.router)
     app.include_router(rutas_votaciones.router)
     app.include_router(rutas_reportes.router)
+    app.include_router(rutas_cumplimiento.router)
     return app
