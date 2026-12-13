@@ -37,6 +37,9 @@ Acciones de etapa: `ver`, `editar`, `adjuntar_documento`, `consultar_uasi` y las
 | abrir_votacion | administrador, analista, comite, cumplimiento |
 | votar | administrador, comite |
 | cerrar_votacion | administrador |
+| ver_reportes | administrador, auditor |
+| registrar_alerta_brecha | administrador |
+| analisis_uasi_orquestado | administrador, analista, auditor |
 
 ## Reglas complementarias
 

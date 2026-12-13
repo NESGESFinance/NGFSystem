@@ -11,6 +11,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Criterios de la Fase 4 renumerados AC-16..AC-19 → **AC-30..AC-33** (AC-16..AC-29 reservados para el Plan de
   Endurecimiento Fase 2).
 
+## [0.4.0-dev] — 2026-12-13 · Fase 5: reportes regulatorios, alertas de brecha y análisis UASI v5
+
+### Añadido
+- **Reportes regulatorios** (AC-34, brecha N-05): módulo `ngfs.reportes` y router `ngfs.api.rutas_reportes` con
+  `GET /reportes/actividad`, `GET /reportes/cumplimiento` y `GET /reportes/bitacora` (JSON o CSV). Cada reporte se
+  sella con `hash_contenido` (SHA-256) y registra `REPORTE_GENERADO`. La exportación de bitácora verifica la cadena
+  en el período (`integridad_verificada`, `verificada` por entrada).
+- **Alertas de brecha de seguridad** (AC-35, brecha N-12): modelo `AlertaBrecha` (tabla `alertas_brechas`, migración
+  Alembic `0004_alertas_brechas`), `POST /reportes/alerta-brecha` (administrador) con `plazo_72h` y `dentro_plazo`, y
+  `GET /reportes/alertas-brechas`. Evento `ALERTA_BRECHA_REGISTRADA`.
+- **Orquestador UASI v5**: `AdaptadorUASI.analizar_expediente` y `generar_informe_cumplimiento` sobre
+  `POST /api/v5/orquestar` (`NGFS_UASI_RUTA_ORQUESTAR`); endpoint `POST /expedientes/{id}/analisis-uasi/orquestado`
+  (analista, auditor, administrador; `503` si UASI está desactivado, `502` si falla) con evento
+  `ANALISIS_UASI_SOLICITADO`; `GET /reportes/cumplimiento?resumen_uasi=true`.
+- Acciones RBAC globales `ver_reportes`, `registrar_alerta_brecha` y `analisis_uasi_orquestado`.
+- Variable `NGFS_UASI_ENABLED` como alias de `NGFS_UASI_HABILITADO`.
+- 10 pruebas nuevas (`tests/test_reportes.py`, `tests/test_uasi_analisis.py`).
+
+### Cambiado
+- Versión `0.4.0.dev0`; descripción de `pyproject.toml` sin redundancias.
+- El análisis orquestado se publica en `/expedientes/{id}/analisis-uasi/orquestado` para no romper el endpoint
+  existente `POST /expedientes/{id}/analisis-uasi` (AC-15: 201 con `disponible=false` cuando está desactivado).
+
 ## [0.3.0-dev] — 2026-11-16 · Fase 4: decisiones colegiadas, firma de votos y cifrado de documentos
 
 ### Añadido

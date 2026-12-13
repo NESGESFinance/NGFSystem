@@ -214,3 +214,53 @@ class VotacionSalida(BaseModel):
     justificacion_cierre: str | None
     conteo: ConteoVotos
     votos: list[VotoSalida]
+
+
+# --------------------------------------------------------------------------- reportes y alertas de brecha (Fase 5)
+class FormatoReporte(StrEnum):
+    JSON = "json"
+    CSV = "csv"
+
+
+class SeveridadBrecha(StrEnum):
+    BAJA = "BAJA"
+    MEDIA = "MEDIA"
+    ALTA = "ALTA"
+    CRITICA = "CRITICA"
+
+
+class EstadoBrecha(StrEnum):
+    REGISTRADA = "REGISTRADA"
+    EN_INVESTIGACION = "EN_INVESTIGACION"
+    RESUELTA = "RESUELTA"
+
+
+class AlertaBrechaCrear(BaseModel):
+    descripcion: str = Field(min_length=20, max_length=10_000)
+    severidad: SeveridadBrecha
+    sistemas_afectados: list[str] = Field(min_length=1, max_length=100)
+    fecha_deteccion: datetime = Field(description="Momento de detección (ISO 8601; sin zona se asume UTC)")
+
+
+class AlertaBrechaSalida(BaseModel):
+    id: int
+    descripcion: str
+    severidad: str
+    sistemas_afectados: list[str]
+    fecha_deteccion: datetime
+    fecha_notificacion: datetime
+    notificado_por_id: int
+    estado: str
+    plazo_72h: datetime
+    dentro_plazo: bool
+
+
+class AnalisisUASIOrquestado(BaseModel):
+    analisis_id: int
+    expediente_id: int
+    analisis: str
+    recomendaciones: list[str]
+    riesgos: list[str]
+    requiere_atencion: bool
+    caracter: str
+    aviso: str

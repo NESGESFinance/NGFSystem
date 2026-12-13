@@ -143,6 +143,12 @@ curl -s localhost:8080/auditoria/verificar -H "Authorization: Bearer $TOKEN_AUDI
 | POST | `/votaciones/{id}/votar` | Emitir voto firmado (FAVOR / CONTRA / ABSTENCION) | comité, administrador |
 | POST | `/votaciones/{id}/cerrar` | Cierre manual de una votación abierta (queda RECHAZADA) | administrador |
 | POST / GET | `/expedientes/{id}/analisis-uasi` | Solicitar / listar análisis consultivos UASI | analista, cumplimiento (según etapa) |
+| POST | `/expedientes/{id}/analisis-uasi/orquestado` | Análisis consultivo vía orquestador UASI v5 (`503` si está desactivado) | analista, auditor, administrador |
+| GET | `/reportes/actividad` | Reporte de actividad (`desde`, `hasta`, `formato=json\|csv`) | auditor, administrador |
+| GET | `/reportes/cumplimiento` | Estado declarativo de los criterios AC (`formato`, `resumen_uasi`) | auditor, administrador |
+| GET | `/reportes/bitacora` | Exportación de la bitácora con `integridad_verificada` (`desde`, `hasta`, `expediente_id`, `formato`) | auditor, administrador |
+| POST | `/reportes/alerta-brecha` | Registrar brecha de seguridad (plazo de 72 h) | administrador |
+| GET | `/reportes/alertas-brechas` | Listado de alertas de brecha | auditor, administrador |
 | GET | `/auditoria` | Eventos de la bitácora (paginado) | auditor, cumplimiento, administrador |
 | GET | `/auditoria/verificar` | Verificación de integridad de la cadena | auditor, cumplimiento, administrador |
 | GET | `/meta/estados`, `/meta/rbac` | Definición de la máquina de estados y de la matriz RBAC | todos |
@@ -150,7 +156,7 @@ curl -s localhost:8080/auditoria/verificar -H "Authorization: Bearer $TOKEN_AUDI
 ## Calidad
 
 ```bash
-pytest        # 73 tests (cubren AC-01 a AC-15 y AC-30 a AC-33, fases 3 y 4); +6 con NGFS_TEST_PG_URL contra PostgreSQL
+pytest        # 83 tests (cubren AC-01 a AC-15 y AC-30 a AC-35, fases 3, 4 y 5); +6 con NGFS_TEST_PG_URL contra PostgreSQL
 ruff check .
 mypy          # modo estricto sobre src/ngfs
 ```
@@ -178,7 +184,36 @@ consultarlo. Sin `version_esperada`, el ORM sigue detectando escrituras simultá
 - **RS256:** defina `NGFS_JWT_PRIVATE_KEY_PATH` y `NGFS_JWT_PUBLIC_KEY_PATH`; el par RSA-2048 se genera al arrancar si no
   existe y la clave pública se publica en `GET /auth/jwks`.
 
-## Limitaciones conocidas (v0.3-dev)
+## Reportes regulatorios (v0.4-dev)
+
+Solo **auditor** y **administrador**. Todos admiten `formato=json` (por defecto) o `formato=csv`; las fechas son UTC e
+inclusivas y, si se omiten, se toman los últimos 30 días.
+
+- `GET /reportes/actividad?desde=2026-12-01&hasta=2026-12-13` — expedientes por estado, transiciones del período,
+  usuarios activos, votaciones (abiertas/aprobadas/rechazadas/expiradas) y documentos subidos y verificados por hash.
+- `GET /reportes/cumplimiento` — estado **declarativo** (CUMPLE/PARCIAL/PENDIENTE) de AC-01..AC-15 y AC-30..AC-35 con
+  fecha de última verificación y referencia normativa orientativa (MiCA, GDPR, ISO 27001, NIST). Con
+  `resumen_uasi=true` añade un resumen ejecutivo consultivo de UASI v5 (si está activo). La verificación en tiempo real
+  es la fase 6.
+- `GET /reportes/bitacora?expediente_id=12` — exportación para la autoridad competente: cada entrada con
+  `hash_anterior`, `hash` y `verificada`, más `integridad_verificada` del tramo (incluye el enlace con el evento previo
+  al período).
+
+Cada respuesta incluye `hash_contenido` (SHA-256 del JSON canónico; también en la cabecera `X-NGFS-Reporte-SHA256`) y
+deja un evento `REPORTE_GENERADO` con ese hash en la bitácora.
+
+**Alertas de brecha:** `POST /reportes/alerta-brecha` (administrador) con
+`{"descripcion": "...", "severidad": "CRITICA", "sistemas_afectados": ["ngfs-api"], "fecha_deteccion": "2026-12-13T08:00:00Z"}`
+crea la alerta en estado `REGISTRADA`, calcula `plazo_72h` y `dentro_plazo` (referencia RGPD art. 33) y registra
+`ALERTA_BRECHA_REGISTRADA`. NGFS **registra** la brecha; la notificación a la autoridad sigue siendo un proceso humano.
+
+**Análisis UASI v5 orquestado:** `POST /expedientes/{id}/analisis-uasi/orquestado` envía a `POST /api/v5/orquestar` la
+etapa, las últimas 10 entradas de la bitácora del expediente (sin nombres de usuario) y las votaciones pendientes, y
+devuelve `{analisis, recomendaciones, riesgos, requiere_atencion}`. Es consultivo (no modifica el expediente), queda en
+la bitácora como `ANALISIS_UASI_SOLICITADO` y responde `503` si `NGFS_UASI_ENABLED`/`NGFS_UASI_HABILITADO` es `false`
+(`502` si UASI falla). El endpoint previo `POST /expedientes/{id}/analisis-uasi` se mantiene sin cambios.
+
+## Limitaciones conocidas (v0.4-dev)
 
 - Los triggers impiden modificar la bitácora con SQL normal, pero un usuario con privilegios DDL (propietario de la
   tabla o superusuario) podría eliminarlos; la verificación lo seguiría **detectando**. En producción, la aplicación
@@ -188,8 +223,11 @@ consultarlo. Sin `version_esperada`, el ORM sigue detectando escrituras simultá
   en la base de datos (aviso en el registro); configúrela en cualquier entorno con datos reales.
 - La rotación de claves de documentos aún no está automatizada (`clave_doc_id` la prepara); la firma HMAC de votos
   es un sello de integridad del servidor, no una firma electrónica cualificada del votante.
-- El contrato de API con UASI v5 para análisis de expedientes aún no está definido; el adaptador está listo pero
-  desactivado.
+- El contrato de `POST /api/v5/orquestar` se ha **supuesto** (cuerpo `{origen, tarea, modo, prompt, contexto}`,
+  respuesta tolerante); debe validarse con el equipo de UASI v5. El adaptador sigue desactivado por defecto.
+- El reporte de cumplimiento es declarativo; AC-13 figura como PARCIAL hasta ejecutar la prueba de triggers en
+  PostgreSQL. Las referencias normativas son orientativas, no un dictamen jurídico.
+- Las alertas de brecha no tienen todavía endpoint de cambio de estado (EN_INVESTIGACION/RESUELTA) ni notificaciones.
 
 ## Ecosistema
 

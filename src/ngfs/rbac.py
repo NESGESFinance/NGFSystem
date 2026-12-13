@@ -55,6 +55,10 @@ GESTIONAR_USUARIOS = "gestionar_usuarios"
 ABRIR_VOTACION = "abrir_votacion"
 VOTAR = "votar"
 CERRAR_VOTACION = "cerrar_votacion"
+# Reportes regulatorios y análisis UASI v5 (Fase 5)
+VER_REPORTES = "ver_reportes"
+REGISTRAR_ALERTA_BRECHA = "registrar_alerta_brecha"
+ANALISIS_UASI_ORQUESTADO = "analisis_uasi_orquestado"
 
 ACCIONES_GLOBALES: dict[str, frozenset[Rol]] = {
     CREAR_EXPEDIENTE: frozenset({Rol.SOLICITANTE}),
@@ -64,6 +68,9 @@ ACCIONES_GLOBALES: dict[str, frozenset[Rol]] = {
     ABRIR_VOTACION: frozenset({Rol.ANALISTA, Rol.CUMPLIMIENTO, Rol.COMITE, Rol.ADMINISTRADOR}),
     VOTAR: frozenset({Rol.COMITE, Rol.ADMINISTRADOR}),
     CERRAR_VOTACION: frozenset({Rol.ADMINISTRADOR}),
+    VER_REPORTES: frozenset({Rol.AUDITOR, Rol.ADMINISTRADOR}),
+    REGISTRAR_ALERTA_BRECHA: frozenset({Rol.ADMINISTRADOR}),
+    ANALISIS_UASI_ORQUESTADO: frozenset({Rol.ANALISTA, Rol.AUDITOR, Rol.ADMINISTRADOR}),
 }
 
 
